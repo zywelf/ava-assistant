@@ -5,12 +5,10 @@ from models import DocumentCreate, SearchResult
 from embeddings import embed
 from chunking import chunk_text
 import hashlib
+from config import MAX_DISTANCE
 
 # The real work of the app. These functions don't know anything about HTTP:
 # they get data, use the database and give data back
-
-
-MAX_DISTANCE = 0.65  # Define the margin of distance result ideal
 
 
 def compute_hash(text: str) -> str:

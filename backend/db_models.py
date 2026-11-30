@@ -1,6 +1,7 @@
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy import ForeignKey, String
 from pgvector.sqlalchemy import Vector
+from config import EMBEDDING_DIMENSIONS
 
 # The tables of the database, written as Python classes
 # One class = one table, one attribute = one column
@@ -22,7 +23,9 @@ class Document(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     title: Mapped[str]
     content: Mapped[str]
-    content_hash: Mapped[str] = mapped_column(String(64), unique=True)  # Fingerprint of the content, like "a3f5…9c21" (64 characters)
+    content_hash: Mapped[str] = mapped_column(
+        String(64), unique=True
+    )  # Fingerprint of the content, like "a3f5…9c21" (64 characters)
 
 
 class Chunk(Base):
@@ -40,4 +43,6 @@ class Chunk(Base):
     )
     position: Mapped[int]  # The chunk number in its document: 0, 1, 2...
     content: Mapped[str]
-    embedding: Mapped[list[float]] = mapped_column(Vector(384))  # 384 numbers
+    embedding: Mapped[list[float]] = mapped_column(
+        Vector(EMBEDDING_DIMENSIONS)
+    )  # One number per dimension of the model (see config.py)

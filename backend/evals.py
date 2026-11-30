@@ -11,7 +11,7 @@ CASES = [
     },
     {
         "question": "What's GTA 6?",
-        "expect": "not_found",   # the code answers "I couldn't find..."
+        "expect": "not_found",  # the code answers "I couldn't find..."
     },
     {
         "question": "Who is the CEO of Ava?",
@@ -19,7 +19,7 @@ CASES = [
     },
     {
         "question": "Where's the best pizza place in Naples",  # finds a chunk about restaurants on a map, but no answer
-        "expect": "dont_know",   # the model doesn't know: no sources
+        "expect": "dont_know",  # the model doesn't know: no sources
     },
     {
         "question": "What is the frontend of Ava built with?",

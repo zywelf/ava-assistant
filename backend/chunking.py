@@ -1,7 +1,5 @@
 import re
-
-# Max words in one chunk. The model reads max 128 tokens, about 80 words
-MAX_WORDS = 80
+from config import MAX_WORDS
 
 
 def split_sentences(text: str) -> list[str]:
@@ -23,10 +21,7 @@ def split_long(sentence: str, max_words: int) -> list[str]:
     """
     words = sentence.split()
     # i is where each part starts: 0, 4, 8...
-    return [
-        " ".join(words[i:i + max_words])
-        for i in range(0, len(words), max_words)
-    ]
+    return [" ".join(words[i : i + max_words]) for i in range(0, len(words), max_words)]
 
 
 def chunk_text(text: str, max_words: int = MAX_WORDS) -> list[str]:
@@ -40,9 +35,9 @@ def chunk_text(text: str, max_words: int = MAX_WORDS) -> list[str]:
     for sentence in split_sentences(text):
         pieces.extend(split_long(sentence, max_words))
 
-    chunks = []          # The finished chunks
-    current = []         # The chunk we are filling now
-    current_words = 0    # How many words are in the chunk we are filling
+    chunks = []  # The finished chunks
+    current = []  # The chunk we are filling now
+    current_words = 0  # How many words are in the chunk we are filling
 
     for piece in pieces:
         words = len(piece.split())
@@ -50,7 +45,7 @@ def chunk_text(text: str, max_words: int = MAX_WORDS) -> list[str]:
         # The new sentence doesn't fit: save the chunk and start a new one
         if current and current_words + words > max_words:
             chunks.append(" ".join(current))
-            last = current[-1]               # The last sentence of the saved chunk
+            last = current[-1]  # The last sentence of the saved chunk
             last_words = len(last.split())
 
             # Start the new chunk with the last sentence, only if it fits

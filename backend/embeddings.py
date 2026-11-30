@@ -1,5 +1,6 @@
 from functools import lru_cache
 from sentence_transformers import SentenceTransformer
+from config import EMBEDDING_MODEL
 
 
 @lru_cache  # Remember the result: the model is loaded only once
@@ -8,11 +9,11 @@ def get_model():
 
     Example: 1st call loads it (a few seconds), the next calls give the same one instantly
     """
-    return SentenceTransformer("paraphrase-multilingual-MiniLM-L12-v2")
+    return SentenceTransformer(EMBEDDING_MODEL)
 
 
 def embed(text: str) -> list[float]:
-    """Turn a text into a list of 384 numbers that represent its meaning.
+    """Turn a text into a list of numbers that represent its meaning (384 with today's model).
 
     Texts with a similar meaning get similar numbers, like "car" and "auto"
     """
