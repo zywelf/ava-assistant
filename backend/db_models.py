@@ -46,3 +46,4 @@ class Chunk(Base):
     embedding: Mapped[list[float]] = mapped_column(
         Vector(EMBEDDING_DIMENSIONS)
     )  # One number per dimension of the model (see config.py)
+    embedding_model: Mapped[str]  # The model that made the embedding, like "paraphrase-multilingual-MiniLM-L12-v2"

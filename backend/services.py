@@ -5,7 +5,7 @@ from models import DocumentCreate, SearchResult
 from embeddings import embed
 from chunking import chunk_text
 import hashlib
-from config import MAX_DISTANCE
+from config import EMBEDDING_MODEL, MAX_DISTANCE
 
 # The real work of the app. These functions don't know anything about HTTP:
 # they get data, use the database and give data back
@@ -71,6 +71,7 @@ def save_chunks(db: Session, document: Document):
                 position=position,
                 content=text,
                 embedding=embed(text),  # The embedding of this chunk only
+                embedding_model=EMBEDDING_MODEL,  # Remember which model made this embedding
             )
         )
 
