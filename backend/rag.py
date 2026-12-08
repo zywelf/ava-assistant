@@ -12,7 +12,20 @@ Rules:
 """
 
 
-def build_messages(question: str, results: list[SearchResult], history: list | None = None) -> list[dict]:
+# The rules to turn a follow-up question into one that can be understood alone
+REWRITE_PROMPT = """Rewrite the user's last question so it can be understood without the conversation.
+
+Rules:
+1. Use the conversation only to understand what the question is about.
+2. Do NOT answer the question. Write only the rewritten question.
+3. Keep the same language as the question.
+4. If the question is already clear alone, write it unchanged.
+"""
+
+
+def build_messages(
+    question: str, results: list[SearchResult], history: list | None = None
+) -> list[dict]:
     """Build the messages for the LLM: the rules, the found texts and the question.
 
     Example: 3 search results + "Which backend?" to [system message, user message]
@@ -28,13 +41,35 @@ def build_messages(question: str, results: list[SearchResult], history: list | N
     user_content = "\n\n".join(blocks) + f"\n\nQuestion: {question}"
 
     # The old messages of the chat, in order: they help to understand the new question
-    past = [
-        {"role": message.role, "content": message.content}
-        for message in (history or [])
-    ]
+    past = history_to_messages(history)
 
     return [
         {"role": "system", "content": SYSTEM_PROMPT},
         *past,
         {"role": "user", "content": user_content},
+    ]
+
+
+def history_to_messages(history: list | None) -> list[dict]:
+    """Turn the saved messages of a chat into messages for the LLM.
+
+    Example: [Message(role="user", content="Hi")] → [{"role": "user", "content": "Hi"}]
+    """
+    return [
+        {"role": message.role, "content": message.content}
+        for message in (history or [])
+    ]
+
+
+def build_rewrite_messages(question: str, history: list) -> list[dict]:
+    """Build the messages to turn a follow-up question into one that can be understood alone.
+
+    Example: history about Ava + "And the frontend?" → messages that ask for "What is the frontend of Ava?"
+    """
+    past = history_to_messages(history)
+
+    return [
+        {"role": "system", "content": REWRITE_PROMPT},
+        *past,
+        {"role": "user", "content": f"Question to rewrite: {question}"},
     ]
