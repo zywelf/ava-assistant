@@ -12,7 +12,7 @@ Rules:
 """
 
 
-def build_messages(question: str, results: list[SearchResult]) -> list[dict]:
+def build_messages(question: str, results: list[SearchResult], history: list | None = None) -> list[dict]:
     """Build the messages for the LLM: the rules, the found texts and the question.
 
     Example: 3 search results + "Which backend?" to [system message, user message]
@@ -27,7 +27,14 @@ def build_messages(question: str, results: list[SearchResult]) -> list[dict]:
     # The texts, then the question
     user_content = "\n\n".join(blocks) + f"\n\nQuestion: {question}"
 
+    # The old messages of the chat, in order: they help to understand the new question
+    past = [
+        {"role": message.role, "content": message.content}
+        for message in (history or [])
+    ]
+
     return [
         {"role": "system", "content": SYSTEM_PROMPT},
+        *past,
         {"role": "user", "content": user_content},
     ]
