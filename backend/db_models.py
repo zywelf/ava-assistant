@@ -1,7 +1,9 @@
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
-from sqlalchemy import ForeignKey, String
+from sqlalchemy import ForeignKey, String, DateTime, func
+from sqlalchemy.dialects.postgresql import JSONB
 from pgvector.sqlalchemy import Vector
 from config import EMBEDDING_DIMENSIONS
+from datetime import datetime
 
 # The tables of the database, written as Python classes
 # One class = one table, one attribute = one column
@@ -46,4 +48,41 @@ class Chunk(Base):
     embedding: Mapped[list[float]] = mapped_column(
         Vector(EMBEDDING_DIMENSIONS)
     )  # One number per dimension of the model (see config.py)
-    embedding_model: Mapped[str]  # The model that made the embedding, like "paraphrase-multilingual-MiniLM-L12-v2"
+    embedding_model: Mapped[
+        str
+    ]  # The model that made the embedding, like "paraphrase-multilingual-MiniLM-L12-v2"
+
+
+class Conversation(Base):
+    """A chat with Ava: a list of questions and answers, in order.
+
+    Example: title "What is Ava built with?", with 4 messages inside
+    """
+
+    __tablename__ = "conversations"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str]  # The start of the first question
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now()
+    )  # Written by the database when the row is saved
+
+
+class Message(Base):
+    """One message of a conversation, from the user or from Ava.
+
+    Example: role "assistant", content "FastAPI and React [1]", sources [the README chunk]
+    """
+
+    __tablename__ = "messages"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    conversation_id: Mapped[int] = mapped_column(
+        ForeignKey("conversations.id", ondelete="CASCADE"), index=True
+    )
+    role: Mapped[str]  # "user" or "assistant", like the messages sent to the LLM
+    content: Mapped[str]
+    sources: Mapped[list] = mapped_column(
+        JSONB, default=list
+    )  # Copy of the cited sources (empty for the user)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
