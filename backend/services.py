@@ -1,6 +1,6 @@
 from sqlalchemy import select, delete
 from sqlalchemy.orm import Session
-from db_models import Document, Chunk
+from db_models import Document, Chunk, Conversation, Message
 from models import DocumentCreate, SearchResult
 from embeddings import embed
 from chunking import chunk_text
@@ -178,3 +178,49 @@ def rebuild_chunks(db: Session, document: Document):
     db.execute(delete(Chunk).where(Chunk.document_id == document.id))
     # Make the new chunks from the content
     save_chunks(db, document)
+
+
+def create_conversation(db: Session, title: str) -> Conversation:
+    """Start a new chat with Ava.
+
+    Example: "What is Ava built with?" → a conversation with id 1 and that title
+    """
+    conversation = Conversation(title=title)
+    db.add(conversation)
+    db.commit()
+    db.refresh(conversation)
+    return conversation
+
+
+def add_message(
+    db: Session,
+    conversation_id: int,
+    role: str,
+    content: str,
+    sources: list | None = None,
+) -> Message:
+    """Save one message of a conversation, from the user or from Ava.
+
+    Example: role "assistant", content "FastAPI [1]", sources [the README chunk]
+    """
+    message = Message(
+        conversation_id=conversation_id,
+        role=role,
+        content=content,
+        sources=sources or [],  # no sources -> empty list
+    )
+    db.add(message)
+    db.commit()
+    return message
+
+
+def get_history(db: Session, conversation_id: int) -> list[Message]:
+    """Give all the messages of a conversation, from the oldest to the newest.
+
+    Example: conversation 1 → [question, answer, question, answer]
+    """
+    return db.scalars(
+        select(Message)
+        .where(Message.conversation_id == conversation_id)
+        .order_by(Message.created_at)  # oldest first
+    ).all()
