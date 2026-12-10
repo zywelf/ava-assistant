@@ -1,5 +1,6 @@
 import ask
 from models import SearchResult
+from db_models import Message
 
 
 def test_no_result_does_not_call_the_llm(monkeypatch):
@@ -70,3 +71,31 @@ def test_invented_citation_shows_no_source(monkeypatch):
     result = ask.answer_question(db=None, question="What is Ava?")
 
     assert result["sources"] == []
+
+
+def test_follow_up_question_is_rewritten_only_for_the_search(monkeypatch):
+    """With a history, the search gets the rewritten question, the answer gets the original one."""
+    searched = []
+    answered = []
+
+    def fake_search(db, question):
+        searched.append(question)
+        return [make_result("README.md")]
+
+    def fake_chat(messages):
+        if messages[0]["content"] == ask.rag.REWRITE_PROMPT:  # the rewrite call
+            return "What is the frontend of Ava built with?"
+        answered.append(messages[-1]["content"])  # the answer call: last message
+        return "React [1]."
+
+    monkeypatch.setattr(ask.services, "semantic_search", fake_search)
+    monkeypatch.setattr(ask.llm, "chat", fake_chat)
+
+    history = [
+        Message(role="user", content="What is Ava?"),
+        Message(role="assistant", content="A document assistant [1]."),
+    ]
+    ask.answer_question(db=None, question="And the frontend?", history=history)
+
+    assert searched == ["What is the frontend of Ava built with?"]  # the search got the rewritten question
+    assert "Question: And the frontend?" in answered[0]  # the answer got the original one
