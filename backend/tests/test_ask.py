@@ -56,6 +56,23 @@ def test_only_cited_sources_are_kept_with_their_number(monkeypatch):
     assert sources[0].number == 2
 
 
+def test_citations_in_one_bracket_are_all_kept(monkeypatch):
+    """If the answer writes [1, 2], both sources are shown."""
+
+    def fake_search(db, question):
+        return [make_result("A.md"), make_result("B.md")]
+
+    def fake_chat(messages):
+        return "Ava Assistant is a full-stack document assistant: a REST API backend with a React frontend to upload, store, search and manage documents. [1, 2]"   # the real answer we saw today
+
+    monkeypatch.setattr(ask.services, "semantic_search", fake_search)
+    monkeypatch.setattr(ask.llm, "chat", fake_chat)
+
+    result = ask.answer_question(db=None, question="What is Ava?")
+
+    assert [source.number for source in result["sources"]] == [1, 2]
+
+
 def test_invented_citation_shows_no_source(monkeypatch):
     """If the answer cites [3] but only 2 texts were found, no source is shown."""
 

@@ -29,8 +29,12 @@ def answer_question(db: Session, question: str, history: list | None = None) -> 
     messages = rag.build_messages(question, results, history)
     answer = llm.chat(messages)
 
-    cited = re.findall(r"\[(\d+)]", answer)  # "... [1] ... [2]" to ["1", "2"]
-    cited_numbers = {int(n) for n in cited}  # ["1", "2"] to {1, 2}
+    cited = re.findall(r"\[([\d,\s]+)\]", answer)   # "[1, 2] ... [3]" to ["1, 2", "3"]
+    cited_numbers = {
+        int(n)
+        for group in cited
+        for n in re.findall(r"\d+", group)          # "1, 2" to ["1", "2"]
+    }                                               # → {1, 2, 3}
 
     sources = [
         CitedSource(**chunk.model_dump(), number=number)

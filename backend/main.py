@@ -2,7 +2,16 @@ from fastapi import FastAPI, Depends, UploadFile, File, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from embeddings import get_model
-from models import AskRequest, AskResponse, DocumentCreate, DocumentRead, SearchResult
+from models import (
+    AskRequest,
+    AskResponse,
+    ConversationCreate,
+    ConversationRead,
+    DocumentCreate,
+    DocumentRead,
+    MessageRead,
+    SearchResult,
+)
 from db import get_db, init_db
 from extraction import UnsupportedFormatError, EmptyTextError, extract_text
 import services
@@ -11,7 +20,11 @@ from sqlalchemy.exc import OperationalError
 import ask
 import httpx
 from contextlib import asynccontextmanager
-from services import DocumentNotFoundError, DuplicateDocumentError
+from services import (
+    ConversationNotFoundError,
+    DocumentNotFoundError,
+    DuplicateDocumentError,
+)
 
 
 @asynccontextmanager
@@ -172,3 +185,47 @@ def ask_question(request: AskRequest, db: Session = Depends(get_db)):
     Example: start the server → pgvector is turned on and the tables are created
     """
     return ask.answer_question(db, request.question)
+
+
+@app.exception_handler(ConversationNotFoundError)
+def conversation_not_found(request, exc):
+    """Answer with 404 when a chat doesn't exist.
+
+    Example: GET /conversations/9999/messages → 404 "Conversation 9999 not found"
+    """
+    return JSONResponse(status_code=404, content={"detail": str(exc)})
+
+
+@app.post("/conversations", status_code=201, response_model=ConversationRead)
+def create_conversation(
+    conversation: ConversationCreate, db: Session = Depends(get_db)
+):
+    """Start a new chat."""
+    return services.create_conversation(db, conversation.title)
+
+
+@app.get("/conversations", response_model=list[ConversationRead])
+def list_conversations(db: Session = Depends(get_db)):
+    """Return all the chats, the newest first."""
+    return services.list_conversations(db)
+
+
+@app.get("/conversations/{conversation_id}/messages", response_model=list[MessageRead])
+def list_messages(conversation_id: int, db: Session = Depends(get_db)):
+    """Return the messages of a chat, in order (404 if the chat doesn't exist)."""
+    services.get_conversation(
+        db, conversation_id
+    )  # the guard: 404 instead of an empty list
+    return services.get_history(db, conversation_id)
+
+
+@app.post("/conversations/{conversation_id}/messages", response_model=AskResponse)
+def send_message(conversation_id: int, request: AskRequest, db: Session = Depends(get_db)):
+    """Ask a question inside a chat: Ava remembers the previous messages."""
+    return ask.answer_in_conversation(db, conversation_id, request.question)
+
+
+@app.delete("/conversations/{conversation_id}", status_code=204)
+def delete_conversation(conversation_id: int, db: Session = Depends(get_db)):
+    """Delete a chat and all its messages."""
+    services.delete_conversation(db, conversation_id)

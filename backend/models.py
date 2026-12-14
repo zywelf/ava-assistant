@@ -108,5 +108,5 @@ class MessageRead(BaseModel):
     id: int
     role: str
     content: str
-    soruces: list[CitedSource]
+    sources: list[CitedSource]
     created_at: datetime

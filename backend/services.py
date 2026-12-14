@@ -253,3 +253,15 @@ def delete_conversation(db: Session, conversation_id: int):
     )  # the guard is inside get_conversation
     db.delete(conversation)
     db.commit()
+
+
+def list_conversations(db: Session) -> list[Conversation]:
+    """Give all the chats, the newest first.
+
+    Example: chat created today, then the one from yesterday
+    """
+    return db.scalars(
+        select(Conversation).order_by(
+            Conversation.created_at.desc(), Conversation.id.desc()
+        )
+    ).all()
