@@ -1,4 +1,4 @@
-import type { AskResponse, DocumentItem, SearchResult } from './types'
+import type { AskResponse, Conversation, DocumentItem, Message, SearchResult } from './types'
 
 // All the calls from the frontend to the backend API live here.
 // The components never use fetch directly: they use these functions
@@ -108,4 +108,56 @@ export async function askQuestion(question: string): Promise<AskResponse> {
     throw new Error(await errorMessage(res, 'Ask failed'))
   }
   return res.json()
+}
+
+/** Start a new chat. */
+export async function createConversation(title: string): Promise<Conversation> {
+  const res = await fetch(`${BASE_URL}/conversations`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title }),
+  })
+  if (!res.ok) {
+    throw new Error(await errorMessage(res, 'Could not start a new chat'))
+  }
+  return res.json()
+}
+
+/** Get all the chats, the newest first. */
+export async function getConversations(): Promise<Conversation[]> {
+  const res = await fetch(`${BASE_URL}/conversations`)
+  if (!res.ok) {
+    throw new Error(await errorMessage(res, 'Could not load your chats'))
+  }
+  return res.json()
+}
+
+/** Get the messages of a chat, in order. */
+export async function getMessages(conversationId: number): Promise<Message[]> {
+  const res = await fetch(`${BASE_URL}/conversations/${conversationId}/messages`)
+  if (!res.ok) {
+    throw new Error(await errorMessage(res, 'Could not load your messages'))
+  }
+  return res.json()
+}
+
+/** Ask a question inside a chat: Ava remembers the previous messages. */
+export async function sendMessage(conversationId: number, question: string): Promise<AskResponse> {
+  const res = await fetch(`${BASE_URL}/conversations/${conversationId}/messages`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ question }),
+  })
+  if (!res.ok) {
+    throw new Error(await errorMessage(res, 'Could not send your question'))
+  }
+  return res.json()
+}
+
+/** Delete a chat and all its messages. */
+export async function deleteConversation(conversationId: number): Promise<void> {
+  const res = await fetch(`${BASE_URL}/conversations/${conversationId}`, { method: 'DELETE' })
+  if (!res.ok) {
+    throw new Error(await errorMessage(res, 'Could not delete your conversation'))
+  }
 }
