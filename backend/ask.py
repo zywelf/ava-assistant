@@ -38,3 +38,21 @@ def answer_question(db: Session, question: str, history: list | None = None) -> 
         if number in cited_numbers
     ]
     return {"answer": answer, "sources": sources}
+
+
+def answer_in_conversation(db: Session, conversation_id: int, question: str) -> dict:
+    """Answer a question inside a chat: remember the past, save the question and the answer.
+
+    Example: "What is Ava?" then "And the frontend?" → the second answer knows we talk about Ava
+    """
+    history = services.get_history(db, conversation_id)                     # 1. the past (BEFORE saving the question)
+    services.add_message(db, conversation_id, "user", question)             # 2. save the question
+    result = answer_question(db, question, history)                         # 3. answer, with the history
+    services.add_message(                                                   # 4. save the answer with its sources
+        db,
+        conversation_id,
+        "assistant",
+        result["answer"],
+        [source.model_dump() for source in result["sources"]],
+    )
+    return result
