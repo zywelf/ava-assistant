@@ -224,3 +224,32 @@ def get_history(db: Session, conversation_id: int) -> list[Message]:
         .where(Message.conversation_id == conversation_id)
         .order_by(Message.created_at)  # oldest first
     ).all()
+
+
+class ConversationNotFoundError(Exception):
+    """No conversation has this id, like asking for chat 9999 when there are only 3."""
+
+    pass
+
+
+def get_conversation(db: Session, conversation_id: int) -> Conversation:
+    """Give one conversation from its id.
+
+    Raises ConversationNotFoundError if no conversation has this id
+    """
+    conversation = db.get(Conversation, conversation_id)
+    if conversation is None:
+        raise ConversationNotFoundError(f"Conversation {conversation_id} not found")
+    return conversation
+
+
+def delete_conversation(db: Session, conversation_id: int):
+    """Delete a conversation. Its messages are deleted by the database (cascade).
+
+    Raises ConversationNotFoundError if no conversation has this id
+    """
+    conversation = get_conversation(
+        db, conversation_id
+    )  # the guard is inside get_conversation
+    db.delete(conversation)
+    db.commit()

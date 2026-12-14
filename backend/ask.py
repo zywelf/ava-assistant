@@ -45,6 +45,7 @@ def answer_in_conversation(db: Session, conversation_id: int, question: str) -> 
 
     Example: "What is Ava?" then "And the frontend?" → the second answer knows we talk about Ava
     """
+    services.get_conversation(db, conversation_id)                          # stops here if the chat doesn't exist
     history = services.get_history(db, conversation_id)                     # 1. the past (BEFORE saving the question)
     services.add_message(db, conversation_id, "user", question)             # 2. save the question
     result = answer_question(db, question, history)                         # 3. answer, with the history
