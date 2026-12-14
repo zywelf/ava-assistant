@@ -1,4 +1,5 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
+from datetime import datetime
 
 # The shape of the data that comes IN and goes OUT of the API.
 # FastAPI checks the incoming data by itself (types + required fields)
@@ -24,7 +25,9 @@ class DocumentRead(BaseModel):
     title: str
     content: str
 
-    model_config = {"from_attributes": True}  # Can be built from a database object
+    model_config = ConfigDict(
+        from_attributes=True
+    )  # Can be built from a database object
 
 
 class SearchResult(BaseModel):
@@ -66,3 +69,44 @@ class AskResponse(BaseModel):
 
     answer: str
     sources: list[CitedSource]
+
+
+class ConversationCreate(BaseModel):
+    """What the user sends to start a new chat.
+
+    Example: title "What is Ava built with?"
+    """
+
+    title: str
+
+
+class ConversationRead(BaseModel):
+    """One chat, as the frontend sees it in the list on the side.
+
+    Example: id 1, title "What is Ava built with?", created_at 2026-12-14 08:34
+    """
+
+    model_config = ConfigDict(
+        from_attributes=True
+    )  # read the fields from a database object
+
+    id: int
+    title: str
+    created_at: datetime
+
+
+class MessageRead(BaseModel):
+    """One message of a chat, from the user or from Ava.
+
+    Example: role "assistant", content "React [1].", sources [the README chunk]
+    """
+
+    model_config = ConfigDict(
+        from_attributes=True
+    )  # read the fields from a database object
+
+    id: int
+    role: str
+    content: str
+    soruces: list[CitedSource]
+    created_at: datetime
