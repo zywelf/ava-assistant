@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import type { Conversation, Message } from '../types'
 import { createConversation, deleteConversation, getConversations, getMessages, sendMessage } from '../api'
 
@@ -17,7 +17,7 @@ export function useConversations() {
   }, [])
 
   /** Open a chat: mark it as selected and load its messages. */
-  async function selectConversation(id: number) {
+  const selectConversation = useCallback(async (id: number) => {
     try {
       setError('')
       setSelectedId(id)
@@ -25,17 +25,17 @@ export function useConversations() {
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not load your messages')
     }
-  }
+  }, [])
 
   /** Go back to an empty chat, ready for a new question (saved only when the first question is sent). */
-  function startNewChat() {
+  const startNewChat = useCallback(() => {
     setSelectedId(null)
     setMessages([])
     setError('')
-  }
+  }, [])
 
   /** Send a question in the open chat; if no chat is open, start one first. */
-  async function sendQuestion(question: string) {
+  async function sendQuestion(question: string): Promise<number | undefined> {
     try {
       setError('')
       setThinking(true)
@@ -50,6 +50,7 @@ export function useConversations() {
 
       await sendMessage(id, question)
       setMessages(await getMessages(id))
+      return id
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not send your question')
     } finally {

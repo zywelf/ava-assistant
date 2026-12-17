@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useConversations } from './hooks/useConversations'
 import ChatList from './components/ChatList'
-import { NavLink, Route, Routes } from 'react-router'
+import { NavLink, Route, Routes, useNavigate } from 'react-router'
 import ChatPage from './pages/ChatPage'
 import LibraryPage from './pages/LibraryPage'
 import SearchPage from './pages/SearchPage'
@@ -9,9 +9,21 @@ import SearchPage from './pages/SearchPage'
 function App() {
   const [mode, setMode] = useState<'ultron' | 'vision'>('ultron')
   const chat = useConversations()
+  const navigate = useNavigate()
 
   const navClass = ({ isActive }: { isActive: boolean }) =>
     `rounded-lg px-3 py-2 text-sm transition ${isActive ? 'bg-zinc-800 text-zinc-100' : 'text-zinc-400 hover:bg-zinc-900'}`
+
+  const chatPage = (
+    <ChatPage
+      messages={chat.messages}
+      thinking={chat.thinking}
+      error={chat.error}
+      onSend={chat.sendQuestion}
+      onOpen={chat.selectConversation}
+      onNew={chat.startNewChat}
+    />
+  )
 
   useEffect(() => {
     document.documentElement.dataset.mode = mode
@@ -45,9 +57,12 @@ function App() {
         <ChatList
           conversations={chat.conversations}
           selectedId={chat.selectedId}
-          onSelect={chat.selectConversation}
-          onDelete={chat.removeConversation}
-          onNewChat={chat.startNewChat}
+          onDelete={async (id) => {
+            await chat.removeConversation(id)
+            if (id === chat.selectedId) navigate('/')
+          }}
+          onNewChat={() => navigate('/')} // go to the chat page
+          onSelect={(id) => navigate(`/chat/${id}`)}
         />
       </aside>
 
@@ -55,17 +70,8 @@ function App() {
       <main className="flex-1 h-screen overflow-y-auto p-8">
         <div className="max-w-3xl mx-auto">
           <Routes>
-            <Route
-              path="/"
-              element={
-                <ChatPage
-                  messages={chat.messages}
-                  thinking={chat.thinking}
-                  error={chat.error}
-                  onSend={chat.sendQuestion}
-                />
-              }
-            />
+            <Route path="/" element={chatPage} />
+            <Route path="/chat/:id" element={chatPage} />
             <Route path="/library" element={<LibraryPage />} />
             <Route path="/search" element={<SearchPage />} />
           </Routes>
