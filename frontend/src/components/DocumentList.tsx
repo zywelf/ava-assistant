@@ -1,4 +1,5 @@
 import type { DocumentItem } from '../types'
+import { Pencil } from 'lucide-react'
 
 interface DocumentListProps {
   docs: DocumentItem[]
@@ -20,8 +21,13 @@ function DocumentList({ docs, onEdit, onDelete }: DocumentListProps) {
             <button onClick={() => onDelete(doc.id)} className=" text-red-500 text-sm hover:text-red-400">
               Delete
             </button>
-            <button onClick={() => onEdit(doc)} className="text-blue-500 text-sm hover:text-blue-400">
-              Edit
+            <button
+              onClick={() => onEdit(doc)}
+              aria-label="Edit document"
+              title="Edit Document"
+              className="text-zinc-400 hover:text-blue-400"
+            >
+              <Pencil size={16} />
             </button>
           </div>
         </li>

@@ -1,20 +1,17 @@
 import { useEffect, useState } from 'react'
-import type { DocumentItem } from './types'
-import { useDocuments } from './hooks/useDocuments'
-import DocumentForm from './components/DocumentForm'
-import DocumentList from './components/DocumentList'
-import DocumentUpload from './components/DocumentUpload'
-import DocumentSearch from './components/DocumentSearch'
-import Section from './components/Section'
 import { useConversations } from './hooks/useConversations'
 import ChatList from './components/ChatList'
-import ChatWindow from './components/ChatWindow'
+import { NavLink, Route, Routes } from 'react-router'
+import ChatPage from './pages/ChatPage'
+import LibraryPage from './pages/LibraryPage'
+import SearchPage from './pages/SearchPage'
 
 function App() {
-  const { docs, loading, loadError, createDoc, updateDoc, removeDoc, uploadDoc } = useDocuments()
-  const [editingDoc, setEditingDoc] = useState<DocumentItem | null>(null)
   const [mode, setMode] = useState<'ultron' | 'vision'>('ultron')
   const chat = useConversations()
+
+  const navClass = ({ isActive }: { isActive: boolean }) =>
+    `rounded-lg px-3 py-2 text-sm transition ${isActive ? 'bg-zinc-800 text-zinc-100' : 'text-zinc-400 hover:bg-zinc-900'}`
 
   useEffect(() => {
     document.documentElement.dataset.mode = mode
@@ -36,6 +33,15 @@ function App() {
           AVA
         </h1>
 
+        <nav className="flex flex-col gap-1">
+          <NavLink to="/library" className={navClass}>
+            Library
+          </NavLink>
+          <NavLink to="/search" className={navClass}>
+            Semantic search
+          </NavLink>
+        </nav>
+
         <ChatList
           conversations={chat.conversations}
           selectedId={chat.selectedId}
@@ -43,49 +49,26 @@ function App() {
           onDelete={chat.removeConversation}
           onNewChat={chat.startNewChat}
         />
-
-        <h2 className="text-xs uppercase tracking-wide text-zinc-500">Library</h2>
-        {/* move here: Upload, Semantic Search, Your documents, New document (in this order) */}
-        <Section title="Upload a file" description="Supported formats: TXT, MD, CSV, LOG, PDF">
-          <DocumentUpload onUpload={uploadDoc} />
-        </Section>
-        <Section title="Semantic Search" description="Search by meaning, not by exact words">
-          <DocumentSearch />
-        </Section>
-        <Section title={`Your documents (${docs.length})`} description="All your saved documents">
-          {loading ? (
-            <div className="flex justify-center py-10">
-              <div className="h-8 w-8 border-4 border-zinc-700 border-t-accent rounded-full animate-spin"></div>
-            </div>
-          ) : loadError ? (
-            <p className="text-red-500 text-center py-10">{loadError}</p>
-          ) : (
-            <DocumentList docs={docs} onEdit={(doc) => setEditingDoc(doc)} onDelete={removeDoc} />
-          )}
-        </Section>
-        <Section
-          title={editingDoc ? 'Edit document' : 'New document'}
-          description={editingDoc ? `Editing "${editingDoc.title}"` : 'Write a title and content by hand'}
-        >
-          <DocumentForm
-            key={editingDoc?.id ?? 'new'}
-            editingDoc={editingDoc}
-            onCreate={createDoc}
-            onUpdate={updateDoc}
-            onCancel={() => setEditingDoc(null)}
-          />
-        </Section>
       </aside>
 
       {/* CENTER: the open chat */}
       <main className="flex-1 h-screen overflow-y-auto p-8">
         <div className="max-w-3xl mx-auto">
-          <ChatWindow
-            messages={chat.messages}
-            thinking={chat.thinking}
-            error={chat.error}
-            onSend={chat.sendQuestion}
-          />
+          <Routes>
+            <Route
+              path="/"
+              element={
+                <ChatPage
+                  messages={chat.messages}
+                  thinking={chat.thinking}
+                  error={chat.error}
+                  onSend={chat.sendQuestion}
+                />
+              }
+            />
+            <Route path="/library" element={<LibraryPage />} />
+            <Route path="/search" element={<SearchPage />} />
+          </Routes>
         </div>
       </main>
     </div>
