@@ -20,6 +20,12 @@ Rules:
 2. Do NOT answer the question. Write only the rewritten question.
 3. Keep the same language as the question.
 4. If the question is already clear alone, write it unchanged.
+5. Replace vague words like "it", "that" or "and the...?" with the subject they refer to, written in full.
+
+Example:
+Conversation: the user asked "What is Ava?"
+Question: "And the frontend?"
+Rewritten: "What is the frontend of Ava?"
 """
 
 

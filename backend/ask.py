@@ -4,6 +4,10 @@ from models import CitedSource
 import services
 import rag
 import llm
+import logging
+
+logger = logging.getLogger(__name__)    # a diary named after this file: "ask"
+logger.setLevel(logging.INFO)   # show INFO lines too (alembic.ini hides everything below WARNING)
 
 # What Ava says when the search finds nothing (used also by evals.py)
 NOT_FOUND_ANSWER = "I couldn't find anything about this in your documents."
@@ -19,6 +23,7 @@ def answer_question(db: Session, question: str, history: list | None = None) -> 
     if history:  # only if there is a history: the first question is already clear
         rewrite = rag.build_rewrite_messages(question, history)
         search_question = llm.chat(rewrite)
+        logger.info("Rewritten question: %s -> %s", question, search_question)
     results = services.semantic_search(db, search_question)
     if not results:
         return {
