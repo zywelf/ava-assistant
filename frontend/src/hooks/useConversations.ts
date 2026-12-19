@@ -40,6 +40,15 @@ export function useConversations() {
       setError('')
       setThinking(true)
 
+      const tempMessage: Message = {
+        id: -1, // fake id: the real one comes from the server
+        role: 'user',
+        content: question,
+        sources: [],
+        created_at: new Date().toISOString(), // "now" as text
+      }
+      setMessages((prev) => [...prev, tempMessage])
+
       let id = selectedId
       if (id === null) {
         const conversation = await createConversation(question) // the question becomes the title

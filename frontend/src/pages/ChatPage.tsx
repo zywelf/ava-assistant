@@ -1,6 +1,5 @@
 import { uploadDocument } from '../api'
 import ChatWindow from '../components/ChatWindow'
-import DocumentUpload from '../components/DocumentUpload'
 import type { Message } from '../types'
 import { useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router'
@@ -32,14 +31,15 @@ function ChatPage({ messages, thinking, error, onSend, onOpen, onNew }: ChatPage
   }
 
   return (
-    <>
-      <ChatWindow messages={messages} thinking={thinking} error={error} onSend={handleSend} />
-      <DocumentUpload
-        onUpload={async (file) => {
-          await uploadDocument(file)
-        }}
-      />
-    </>
+    <ChatWindow
+      messages={messages}
+      thinking={thinking}
+      error={error}
+      onSend={handleSend}
+      onUpload={async (file) => {
+        await uploadDocument(file)
+      }}
+    />
   )
 }
 

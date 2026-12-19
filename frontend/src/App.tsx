@@ -68,7 +68,7 @@ function App() {
 
       {/* CENTER: the open chat */}
       <main className="flex-1 h-screen overflow-y-auto p-8">
-        <div className="max-w-3xl mx-auto">
+        <div className="max-w-3xl mx-auto h-full">
           <Routes>
             <Route path="/" element={chatPage} />
             <Route path="/chat/:id" element={chatPage} />
