@@ -1,4 +1,4 @@
-import type { AskResponse, Conversation, DocumentItem, Message, SearchResult } from './types'
+import type { CitedSource, Conversation, DocumentItem, Message, SearchResult, StreamPacket } from './types'
 
 // All the calls from the frontend to the backend API live here.
 // The components never use fetch directly: they use these functions
@@ -98,18 +98,6 @@ export async function semanticSearch(query: string): Promise<SearchResult[]> {
   return res.json()
 }
 
-export async function askQuestion(question: string): Promise<AskResponse> {
-  const res = await fetch(`${BASE_URL}/ask`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ question: question }),
-  })
-  if (!res.ok) {
-    throw new Error(await errorMessage(res, 'Ask failed'))
-  }
-  return res.json()
-}
-
 /** Start a new chat. */
 export async function createConversation(title: string): Promise<Conversation> {
   const res = await fetch(`${BASE_URL}/conversations`, {
@@ -141,17 +129,41 @@ export async function getMessages(conversationId: number): Promise<Message[]> {
   return res.json()
 }
 
-/** Ask a question inside a chat: Ava remembers the previous messages. */
-export async function sendMessage(conversationId: number, question: string): Promise<AskResponse> {
+/** Send a question in a chat and read Ava's answer while she writes it. */
+export async function sendMessageStream(
+  conversationId: number,
+  question: string,
+  onToken: (piece: string) => void,
+  onSources: (sources: CitedSource[]) => void
+): Promise<void> {
   const res = await fetch(`${BASE_URL}/conversations/${conversationId}/messages`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ question }),
   })
-  if (!res.ok) {
+  if (!res.ok || !res.body) {
     throw new Error(await errorMessage(res, 'Could not send your question'))
   }
-  return res.json()
+
+  const reader = res.body.getReader() // reads the answer while it arrives
+  const decoder = new TextDecoder() // turns the raw bytes into text
+  let buffer = '' // text received but not yet a full line
+
+  while (true) {
+    const { done, value } = await reader.read() // wait for the next wagon
+    if (done) break // the stream is over
+
+    buffer += decoder.decode(value, { stream: true })
+    const lines = buffer.split('\n') // "a\nb\nhal" to ["a", "b", "hal"]
+    buffer = lines.pop() ?? '' // the last one may be cut in half: keep it for the next wagon
+
+    for (const line of lines) {
+      if (!line) continue // skip empty lines
+      const packet: StreamPacket = JSON.parse(line)
+      if (packet.type === 'token') onToken(packet.content)
+      if (packet.type === 'sources') onSources(packet.sources)
+    }
+  }
 }
 
 /** Delete a chat and all its messages. */

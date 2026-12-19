@@ -16,11 +16,6 @@ export interface CitedSource extends SearchResult {
   number: number
 }
 
-export interface AskResponse {
-  answer: string
-  sources: CitedSource[]
-}
-
 export interface Conversation {
   id: number
   title: string
@@ -34,3 +29,5 @@ export interface Message {
   sources: CitedSource[]
   created_at: string
 }
+
+export type StreamPacket = { type: 'token'; content: string } | { type: 'sources'; sources: CitedSource[] }

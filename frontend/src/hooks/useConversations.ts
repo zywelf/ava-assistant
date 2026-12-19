@@ -1,6 +1,12 @@
 import { useEffect, useState, useCallback } from 'react'
 import type { Conversation, Message } from '../types'
-import { createConversation, deleteConversation, getConversations, getMessages, sendMessage } from '../api'
+import {
+  createConversation,
+  deleteConversation,
+  getConversations,
+  getMessages,
+  sendMessageStream,
+} from '../api'
 
 export function useConversations() {
   const [conversations, setConversations] = useState<Conversation[]>([])
@@ -47,7 +53,14 @@ export function useConversations() {
         sources: [],
         created_at: new Date().toISOString(), // "now" as text
       }
-      setMessages((prev) => [...prev, tempMessage])
+      const tempAnswer: Message = {
+        id: -2, // fake id: the real one comes from the server
+        role: 'assistant',
+        content: '', // empty: it grows piece by piece
+        sources: [],
+        created_at: new Date().toISOString(),
+      }
+      setMessages((prev) => [...prev, tempMessage, tempAnswer])
 
       let id = selectedId
       if (id === null) {
@@ -57,7 +70,15 @@ export function useConversations() {
         id = conversation.id
       }
 
-      await sendMessage(id, question)
+      await sendMessageStream(
+        id,
+        question,
+        (piece) =>
+          setMessages((prev) =>
+            prev.map((m) => (m.id === tempAnswer.id ? { ...m, content: m.content + piece } : m))
+          ),
+        (sources) => setMessages((prev) => prev.map((m) => (m.id === tempAnswer.id ? { ...m, sources } : m)))
+      )
       setMessages(await getMessages(id))
       return id
     } catch (e) {

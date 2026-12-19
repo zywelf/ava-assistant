@@ -112,6 +112,8 @@ function ChatWindow({ messages, thinking, error, onSend, onUpload }: ChatWindowP
   )
 
   const isEmpty = messages.length === 0 && !thinking
+  const last = messages[messages.length - 1]
+  const waiting = thinking && last?.content === '' // Ava hasn't written anything yet
 
   if (isEmpty) {
     return (
@@ -126,11 +128,13 @@ function ChatWindow({ messages, thinking, error, onSend, onUpload }: ChatWindowP
   return (
     <div className="h-full flex flex-col gap-4">
       <div className="flex-1 overflow-y-auto flex flex-col gap-6">
-        {messages.map((message) => (
-          <ChatMessage key={message.id} message={message} />
-        ))}
+        {messages
+          .filter((m) => m.content !== '')
+          .map((message) => (
+            <ChatMessage key={message.id} message={message} />
+          ))}
 
-        {thinking && <p className="text-zinc-500 text-sm animate-pulse">Thinking…</p>}
+        {waiting && <p className="text-zinc-500 text-sm animate-pulse">Thinking…</p>}
         {error && <p className="text-red-500 text-sm">{error}</p>}
       </div>
       {form}
