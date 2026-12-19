@@ -1,5 +1,5 @@
 import type { Message } from '../types'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import ChatMessage from './ChatMessage'
 import { ArrowRight, Paperclip, Plus } from 'lucide-react'
 
@@ -19,6 +19,11 @@ function ChatWindow({ messages, thinking, error, onSend, onUpload }: ChatWindowP
   const [inputKey, setInputKey] = useState<number>(0)
   const [uploading, setUploading] = useState<boolean>(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const bottomRef = useRef<HTMLDivElement>(null) // a remote pointed at the end of the chat
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [messages])
 
   function handleSubmit() {
     onSend(question)
@@ -127,7 +132,7 @@ function ChatWindow({ messages, thinking, error, onSend, onUpload }: ChatWindowP
 
   return (
     <div className="h-full flex flex-col gap-4">
-      <div className="flex-1 overflow-y-auto flex flex-col gap-6">
+      <div className="flex-1 overflow-y-auto flex flex-col gap-6 no-scrollbar">
         {messages
           .filter((m) => m.content !== '')
           .map((message) => (
@@ -136,6 +141,7 @@ function ChatWindow({ messages, thinking, error, onSend, onUpload }: ChatWindowP
 
         {waiting && <p className="text-zinc-500 text-sm animate-pulse">Thinking…</p>}
         {error && <p className="text-red-500 text-sm">{error}</p>}
+        <div ref={bottomRef} />
       </div>
       {form}
     </div>

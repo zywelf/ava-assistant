@@ -50,3 +50,10 @@
 body {
   font-family: 'Space Grotesk', sans-serif;
 }
+
+@utility no-scrollbar {
+  scrollbar-width: none; /* Firefox and recent Chrome */
+  &::-webkit-scrollbar {
+    display: none; /* older Chrome and Safari */
+  }
+}
