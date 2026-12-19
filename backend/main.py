@@ -15,7 +15,7 @@ from models import (
 from db import get_db, init_db
 from extraction import UnsupportedFormatError, EmptyTextError, extract_text
 import services
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from sqlalchemy.exc import OperationalError
 import ask
 import httpx
@@ -25,7 +25,6 @@ from services import (
     DocumentNotFoundError,
     DuplicateDocumentError,
 )
-
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -219,10 +218,11 @@ def list_messages(conversation_id: int, db: Session = Depends(get_db)):
     return services.get_history(db, conversation_id)
 
 
-@app.post("/conversations/{conversation_id}/messages", response_model=AskResponse)
+@app.post("/conversations/{conversation_id}/messages")
 def send_message(conversation_id: int, request: AskRequest, db: Session = Depends(get_db)):
-    """Ask a question inside a chat: Ava remembers the previous messages."""
-    return ask.answer_in_conversation(db, conversation_id, request.question)
+    """Ask a question inside a chat: Ava answers one piece at a time and remembers the previous messages."""
+    stream = ask.stream_in_conversation(db, conversation_id, request.question)
+    return StreamingResponse(stream, media_type="application/x-ndjson")
 
 
 @app.delete("/conversations/{conversation_id}", status_code=204)

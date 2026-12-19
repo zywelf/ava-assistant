@@ -5,6 +5,7 @@ import services
 import rag
 import llm
 import logging
+import json
 
 logger = logging.getLogger(__name__)  # a diary named after this file: "ask"
 # Show INFO lines too (alembic.ini hides everything below WARNING)
@@ -49,6 +50,14 @@ def pick_cited_sources(answer: str, results: list) -> list[CitedSource]:
     return sources
 
 
+def packet(data: dict) -> str:
+    """Turn a dict into one line of the stream.
+
+    Example: {"type": "token", "content": "Ava"} to '{"type": "token", "content": "Ava"}\n'
+    """
+    return json.dumps(data) + "\n"
+
+
 def answer_question(db: Session, question: str, history: list | None = None) -> dict:
     """Answer a question using the user's documents.
 
@@ -66,24 +75,43 @@ def answer_question(db: Session, question: str, history: list | None = None) -> 
     return {"answer": answer, "sources": pick_cited_sources(answer, results)}
 
 
-def answer_in_conversation(db: Session, conversation_id: int, question: str) -> dict:
-    """Answer a question inside a chat: remember the past, save the question and the answer.
+def stream_in_conversation(db: Session, conversation_id: int, question: str):
+    """Answer inside a chat, one piece at a time, then send the sources and save everything.
 
-    Example: "What is Ava?" then "And the frontend?" → the second answer knows we talk about Ava
+    Example: "What is Ava?" gives a "token" packet for each piece, then one "sources" packet
     """
-    services.get_conversation(
-        db, conversation_id
-    )  # stops here if the chat doesn't exist
-    history = services.get_history(
-        db, conversation_id
-    )  # 1. the past (BEFORE saving the question)
-    services.add_message(db, conversation_id, "user", question)  # 2. save the question
-    result = answer_question(db, question, history)  # 3. answer, with the history
-    services.add_message(  # 4. save the answer with its sources
-        db,
-        conversation_id,
-        "assistant",
-        result["answer"],
-        [source.model_dump() for source in result["sources"]],
-    )
-    return result
+    # Before the stream: errors here still become a normal 404 or 503
+    # Stops here if the chat doesn't exist
+    services.get_conversation(db, conversation_id)
+    # 1. the past (BEFORE saving the question)
+    history = services.get_history(db, conversation_id)
+    # 2. save the question
+    services.add_message(db, conversation_id, "user", question)
+    results = find_results(db, question, history)
+
+    def generate():
+        answer = ""
+        sources = []
+        if results:
+            # The answer uses the ORIGINAL question, plus the history
+            messages = rag.build_messages(question, results, history)
+            for piece in llm.chat_stream(messages):
+                answer += piece  # glue the pieces: "Ava" + " is" to "Ava is"
+                yield packet({"type": "token", "content": piece})
+            sources = pick_cited_sources(answer, results)
+        else:
+            answer = NOT_FOUND_ANSWER
+            yield packet({"type": "token", "content": answer})
+        source_dicts = [
+            source.model_dump() for source in sources
+        ]  # CitedSource objects to plain dicts
+        services.add_message(  # 4. save the answer with its sources
+            db,
+            conversation_id,
+            "assistant",
+            answer,
+            source_dicts,
+        )
+        yield packet({"type": "sources", "sources": source_dicts})
+
+    return generate()
